@@ -2,10 +2,10 @@
 /**
  * Contract for classes that hook into WordPress.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield;
+namespace PratikLondhe\PratiksLoginGatekeeper;
 
 defined( 'ABSPATH' ) || exit;
 

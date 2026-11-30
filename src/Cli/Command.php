@@ -1,21 +1,21 @@
 <?php
 /**
- * WP-CLI commands for Login Shield.
+ * WP-CLI commands for Login Gatekeeper.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Cli;
+namespace PratikLondhe\PratiksLoginGatekeeper\Cli;
 
 defined( 'ABSPATH' ) || exit;
 
-use PratikLondhe\PratiksLoginShield\Auth\RateLimiter;
-use PratikLondhe\PratiksLoginShield\Service;
-use PratikLondhe\PratiksLoginShield\Settings\SettingsPage;
+use PratikLondhe\PratiksLoginGatekeeper\Auth\RateLimiter;
+use PratikLondhe\PratiksLoginGatekeeper\Service;
+use PratikLondhe\PratiksLoginGatekeeper\Settings\SettingsPage;
 use WP_CLI;
 
 /**
- * Manages Login Shield configuration, lockouts, and emergency reset from the command line.
+ * Manages Login Gatekeeper configuration, lockouts, and emergency reset from the command line.
  */
 class Command implements Service {
 
@@ -24,16 +24,17 @@ class Command implements Service {
 	 */
 	public function register(): void {
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			WP_CLI::add_command( 'pratiks-login-gatekeeper', $this );
 			WP_CLI::add_command( 'pratiks-login-shield', $this );
 		}
 	}
 
 	/**
-	 * Displays current Login Shield status and active lockouts.
+	 * Displays current Login Gatekeeper status and active lockouts.
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp pratiks-login-shield status
+	 *     wp pratiks-login-gatekeeper status
 	 *
 	 * @subcommand status
 	 */
@@ -42,7 +43,7 @@ class Command implements Service {
 		$slug     = SettingsPage::get_login_slug();
 		$lockouts = RateLimiter::get_active_lockouts();
 
-		WP_CLI::line( '=== Login Shield Status ===' );
+		WP_CLI::line( '=== Login Gatekeeper Status ===' );
 		WP_CLI::line( 'Custom Login URL: ' . ( '' !== $slug ? SettingsPage::get_custom_login_url() : 'Disabled (using /wp-login.php)' ) );
 		WP_CLI::line( 'Max Attempts:     ' . $settings['max_attempts'] );
 		WP_CLI::line( 'Lockout Duration: ' . $settings['lockout_duration'] . ' minutes' );
@@ -67,11 +68,11 @@ class Command implements Service {
 	}
 
 	/**
-	 * Resets Login Shield settings to default and removes all active lockouts.
+	 * Resets Login Gatekeeper settings to default and removes all active lockouts.
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp pratiks-login-shield reset
+	 *     wp pratiks-login-gatekeeper reset
 	 *
 	 * @subcommand reset
 	 */
@@ -84,7 +85,7 @@ class Command implements Service {
 		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.flush_rewrite_rules_flush_rewrite_rules -- Admin CLI command explicitly resetting rewrite rules.
 		flush_rewrite_rules();
 
-		WP_CLI::success( 'Login Shield has been reset to defaults. Custom login URL is cleared and all IP lockouts removed.' );
+		WP_CLI::success( 'Login Gatekeeper has been reset to defaults. Custom login URL is cleared and all IP lockouts removed.' );
 	}
 
 	/**
@@ -97,7 +98,7 @@ class Command implements Service {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp pratiks-login-shield unlock 192.168.1.100
+	 *     wp pratiks-login-gatekeeper unlock 192.168.1.100
 	 *
 	 * @subcommand unlock
 	 * @param string[]             $args Positional arguments.

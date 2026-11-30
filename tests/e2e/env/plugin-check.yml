@@ -4,7 +4,7 @@
 services:
   wp:
     volumes:
-      - ../../../dist/pratiks-login-shield:/var/www/html/wp-content/plugins/pratiks-login-shield:ro
+      - ../../../dist/pratiks-login-gatekeeper:/var/www/html/wp-content/plugins/pratiks-login-gatekeeper:ro
   cli:
     volumes:
-      - ../../../dist/pratiks-login-shield:/var/www/html/wp-content/plugins/pratiks-login-shield:ro
+      - ../../../dist/pratiks-login-gatekeeper:/var/www/html/wp-content/plugins/pratiks-login-gatekeeper:ro

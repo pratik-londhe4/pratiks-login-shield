@@ -2,15 +2,15 @@
 /**
  * Brute force rate limiter and IP lockout management.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Auth;
+namespace PratikLondhe\PratiksLoginGatekeeper\Auth;
 
 defined( 'ABSPATH' ) || exit;
 
-use PratikLondhe\PratiksLoginShield\Service;
-use PratikLondhe\PratiksLoginShield\Settings\SettingsPage;
+use PratikLondhe\PratiksLoginGatekeeper\Service;
+use PratikLondhe\PratiksLoginGatekeeper\Settings\SettingsPage;
 use WP_Error;
 use WP_User;
 
@@ -22,12 +22,17 @@ class RateLimiter implements Service {
 	/**
 	 * Option name for active lockouts.
 	 */
-	public const OPTION_LOCKOUTS = 'pratiks_login_shield_lockouts';
+	public const OPTION_LOCKOUTS = 'pratiks_login_gatekeeper_lockouts';
+
+	/**
+	 * Legacy option name for active lockouts.
+	 */
+	public const LEGACY_OPTION_LOCKOUTS = 'pratiks_login_shield_lockouts';
 
 	/**
 	 * Transient prefix for tracking failed attempts before lockout.
 	 */
-	public const TRANSIENT_ATTEMPTS = 'pratiks_login_shield_attempts_';
+	public const TRANSIENT_ATTEMPTS = 'pratiks_login_gatekeeper_attempts_';
 
 	/**
 	 * Registers hooks for rate limiting.
@@ -68,7 +73,11 @@ class RateLimiter implements Service {
 	 * @return array<string, array{locked_until: int, attempts: int, last_user: string, created_at: int}>
 	 */
 	public static function get_active_lockouts(): array {
-		$lockouts = get_option( self::OPTION_LOCKOUTS, array() );
+		$lockouts = get_option( self::OPTION_LOCKOUTS, null );
+
+		if ( null === $lockouts ) {
+			$lockouts = get_option( self::LEGACY_OPTION_LOCKOUTS, array() );
+		}
 
 		if ( ! is_array( $lockouts ) ) {
 			return array();
@@ -139,12 +148,13 @@ class RateLimiter implements Service {
 		self::clear_attempts( $ip );
 
 		/**
-		 * Fires when an IP is locked out by Login Shield.
+		 * Fires when an IP is locked out by Login Gatekeeper.
 		 *
 		 * @param string $ip Locked IP.
 		 * @param string $username Targeted username.
 		 * @param int $locked_until Timestamp when lockout expires.
 		 */
+		do_action( 'pratiks_login_gatekeeper_ip_locked', $ip, $username, $locked_until );
 		do_action( 'pratiks_login_shield_ip_locked', $ip, $username, $locked_until );
 	}
 
@@ -175,6 +185,7 @@ class RateLimiter implements Service {
 	 */
 	public static function unlock_all(): void {
 		delete_option( self::OPTION_LOCKOUTS );
+		delete_option( self::LEGACY_OPTION_LOCKOUTS );
 	}
 
 	/**
@@ -249,7 +260,7 @@ class RateLimiter implements Service {
 				'pratiks_ip_locked',
 				sprintf(
 					/* translators: %d: number of minutes until lockout expires */
-					esc_html__( 'Access from your IP has been temporarily locked due to too many failed login attempts. Please try again in %d minute(s).', 'pratiks-login-shield' ),
+					esc_html__( 'Access from your IP has been temporarily locked due to too many failed login attempts. Please try again in %d minute(s).', 'pratiks-login-gatekeeper' ),
 					max( 1, $remaining_minutes )
 				)
 			);
@@ -312,7 +323,7 @@ class RateLimiter implements Service {
 				'pratiks_ip_locked',
 				sprintf(
 					/* translators: %d: number of minutes until lockout expires */
-					esc_html__( 'Too many failed login attempts. Access from your IP has been locked for %d minute(s).', 'pratiks-login-shield' ),
+					esc_html__( 'Too many failed login attempts. Access from your IP has been locked for %d minute(s).', 'pratiks-login-gatekeeper' ),
 					max( 1, $remaining_minutes )
 				)
 			);
@@ -327,7 +338,7 @@ class RateLimiter implements Service {
 				'pratiks_attempts_remaining',
 				sprintf(
 					/* translators: %d: number of attempts remaining */
-					esc_html__( 'You have %d login attempt(s) remaining before your IP is temporarily locked.', 'pratiks-login-shield' ),
+					esc_html__( 'You have %d login attempt(s) remaining before your IP is temporarily locked.', 'pratiks-login-gatekeeper' ),
 					$remaining
 				)
 			);

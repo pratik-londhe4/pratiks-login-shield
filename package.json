@@ -1,7 +1,7 @@
 {
-  "name": "pratiks-login-shield",
+  "name": "pratiks-login-gatekeeper",
   "private": true,
-  "description": "TODO: one line on what it does.",
+  "description": "Protect WordPress from brute force attacks with custom login URLs, rate limiting lockouts, and emergency anti-lockout recovery.",
   "license": "GPL-2.0-or-later",
   "scripts": {
     "env:start": "docker compose -f tests/e2e/env/docker-compose.yml up -d",

@@ -2,13 +2,13 @@
 /**
  * Tests for SettingsPage.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Tests\Unit;
+namespace PratikLondhe\PratiksLoginGatekeeper\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use PratikLondhe\PratiksLoginShield\Settings\SettingsPage;
+use PratikLondhe\PratiksLoginGatekeeper\Settings\SettingsPage;
 
 /**
  * Validates default settings, reserved slugs, and URL helpers.
@@ -25,7 +25,8 @@ class SettingsPageTest extends TestCase {
 		);
 		Functions\when( 'wp_generate_password' )->justReturn( 'mocked-rescue-key-64chars' );
 		Functions\when( 'site_url' )->alias(
-			function ( $path = '' ) {
+			function ( $path = '', $scheme = null ) {
+				unset( $scheme );
 				return 'http://example.com/' . ltrim( $path, '/' );
 			}
 		);
@@ -101,7 +102,7 @@ class SettingsPageTest extends TestCase {
 		);
 
 		$url = SettingsPage::get_rescue_url();
-		$this->assertStringContainsString( 'shield_rescue=secret-token-xyz', $url );
+		$this->assertStringContainsString( 'gatekeeper_rescue=secret-token-xyz', $url );
 		$this->assertStringContainsString( 'wp-login.php', $url );
 	}
 }

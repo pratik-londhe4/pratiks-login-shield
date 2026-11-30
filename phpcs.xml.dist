@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Pratiks Login Shield">
-	<description>WordPress coding standards for Pratiks Login Shield.</description>
+<ruleset name="Pratiks Login Gatekeeper">
+	<description>WordPress coding standards for Pratiks Login Gatekeeper.</description>
 
 	<file>.</file>
 	<exclude-pattern>/vendor/*</exclude-pattern>
@@ -24,7 +24,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="pratiks-login-shield"/>
+				<element value="pratiks-login-gatekeeper"/>
 			</property>
 		</properties>
 	</rule>
@@ -32,6 +32,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
+				<element value="PratikLondhe\PratiksLoginGatekeeper"/>
+				<element value="pratiks_login_gatekeeper"/>
 				<element value="PratikLondhe\PratiksLoginShield"/>
 				<element value="pratiks_login_shield"/>
 			</property>

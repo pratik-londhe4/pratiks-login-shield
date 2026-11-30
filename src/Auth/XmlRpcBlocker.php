@@ -2,15 +2,15 @@
 /**
  * Blocks XML-RPC requests to prevent brute force amplification attacks.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Auth;
+namespace PratikLondhe\PratiksLoginGatekeeper\Auth;
 
 defined( 'ABSPATH' ) || exit;
 
-use PratikLondhe\PratiksLoginShield\Service;
-use PratikLondhe\PratiksLoginShield\Settings\SettingsPage;
+use PratikLondhe\PratiksLoginGatekeeper\Service;
+use PratikLondhe\PratiksLoginGatekeeper\Settings\SettingsPage;
 
 /**
  * Disables XML-RPC endpoints when enabled in settings.

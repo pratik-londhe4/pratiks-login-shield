@@ -2,15 +2,15 @@
 /**
  * Intercepts wp-login.php and rewrites authentication URLs to a custom slug.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Auth;
+namespace PratikLondhe\PratiksLoginGatekeeper\Auth;
 
 defined( 'ABSPATH' ) || exit;
 
-use PratikLondhe\PratiksLoginShield\Service;
-use PratikLondhe\PratiksLoginShield\Settings\SettingsPage;
+use PratikLondhe\PratiksLoginGatekeeper\Service;
+use PratikLondhe\PratiksLoginGatekeeper\Settings\SettingsPage;
 use WP_Query;
 
 /**
@@ -24,6 +24,13 @@ class LoginUrlHandler implements Service {
 	 * @var bool
 	 */
 	private bool $is_intercepted_direct_login = false;
+
+	/**
+	 * Whether the request matched the custom login slug and should render wp-login.php.
+	 *
+	 * @var bool
+	 */
+	private bool $is_custom_slug_request = false;
 
 	/**
 	 * Registers hooks for URL rewriting and request interception.
@@ -46,7 +53,8 @@ class LoginUrlHandler implements Service {
 	 * @return bool True if active.
 	 */
 	public static function is_enabled(): bool {
-		if ( defined( 'PRATIKS_LOGIN_SHIELD_DISABLE' ) && PRATIKS_LOGIN_SHIELD_DISABLE ) {
+		if ( ( defined( 'PRATIKS_LOGIN_GATEKEEPER_DISABLE' ) && PRATIKS_LOGIN_GATEKEEPER_DISABLE ) ||
+			( defined( 'PRATIKS_LOGIN_SHIELD_DISABLE' ) && PRATIKS_LOGIN_SHIELD_DISABLE ) ) {
 			return false;
 		}
 
@@ -60,8 +68,19 @@ class LoginUrlHandler implements Service {
 	 * @return bool True if rescue key is valid.
 	 */
 	public static function is_rescue_request(): bool {
+		$provided_key = '';
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! isset( $_GET['shield_rescue'] ) ) {
+		if ( isset( $_GET['gatekeeper_rescue'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$provided_key = sanitize_text_field( wp_unslash( $_GET['gatekeeper_rescue'] ) );
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		} elseif ( isset( $_GET['shield_rescue'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$provided_key = sanitize_text_field( wp_unslash( $_GET['shield_rescue'] ) );
+		}
+
+		if ( '' === $provided_key ) {
 			return false;
 		}
 
@@ -70,10 +89,17 @@ class LoginUrlHandler implements Service {
 			return false;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$provided_key = sanitize_text_field( wp_unslash( $_GET['shield_rescue'] ) );
-
 		return hash_equals( $configured_key, $provided_key );
+	}
+
+	/**
+	 * Checks if the current request is a protected post password verification.
+	 *
+	 * @return bool True if postpass action.
+	 */
+	public static function is_postpass_request(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return ( isset( $_REQUEST['action'] ) && 'postpass' === $_REQUEST['action'] );
 	}
 
 	/**
@@ -94,9 +120,8 @@ class LoginUrlHandler implements Service {
 			return;
 		}
 
-		// Allow post password submissions.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['action'] ) && 'postpass' === $_GET['action'] ) {
+		// Allow post password submissions without interception.
+		if ( self::is_postpass_request() ) {
 			return;
 		}
 
@@ -119,6 +144,7 @@ class LoginUrlHandler implements Service {
 			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Required to mask wp-login.php from direct access.
 			$pagenow = 'index.php';
 		} elseif ( $is_custom_slug ) {
+			$this->is_custom_slug_request = true;
 			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Required to route custom login URL to login handler.
 			$pagenow                = 'wp-login.php';
 			$_SERVER['SCRIPT_NAME'] = '/' . $slug;
@@ -137,7 +163,7 @@ class LoginUrlHandler implements Service {
 			return;
 		}
 
-		if ( self::is_rescue_request() ) {
+		if ( self::is_rescue_request() || self::is_postpass_request() ) {
 			return;
 		}
 
@@ -146,9 +172,8 @@ class LoginUrlHandler implements Service {
 			$this->render_404_and_exit();
 		}
 
-		global $pagenow;
-
-		if ( 'wp-login.php' === $pagenow ) {
+		// Only load wp-login.php when custom slug was matched and requested.
+		if ( $this->is_custom_slug_request ) {
 			// If already logged in and not logging out, redirect to admin.
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$request_action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : '';
@@ -177,8 +202,8 @@ class LoginUrlHandler implements Service {
 		nocache_headers();
 
 		wp_die(
-			esc_html__( 'Page not found.', 'pratiks-login-shield' ),
-			esc_html__( 'Not Found', 'pratiks-login-shield' ),
+			esc_html__( 'Page not found.', 'pratiks-login-gatekeeper' ),
+			esc_html__( 'Not Found', 'pratiks-login-gatekeeper' ),
 			array( 'response' => 404 )
 		);
 	}
@@ -238,7 +263,12 @@ class LoginUrlHandler implements Service {
 		}
 
 		// Don't rewrite postpass action or rescue requests.
-		if ( false !== strpos( $path, 'action=postpass' ) || false !== strpos( $url, 'shield_rescue=' ) || false !== strpos( $path, 'shield_rescue=' ) ) {
+		if ( false !== strpos( $path, 'action=postpass' ) ||
+			false !== strpos( $url, 'action=postpass' ) ||
+			false !== strpos( $url, 'gatekeeper_rescue=' ) ||
+			false !== strpos( $path, 'gatekeeper_rescue=' ) ||
+			false !== strpos( $url, 'shield_rescue=' ) ||
+			false !== strpos( $path, 'shield_rescue=' ) ) {
 			return $url;
 		}
 
@@ -282,7 +312,10 @@ class LoginUrlHandler implements Service {
 			return $location;
 		}
 
-		if ( false !== strpos( $location, 'wp-login.php' ) && false === strpos( $location, 'action=postpass' ) && false === strpos( $location, 'shield_rescue=' ) ) {
+		if ( false !== strpos( $location, 'wp-login.php' ) &&
+			false === strpos( $location, 'action=postpass' ) &&
+			false === strpos( $location, 'gatekeeper_rescue=' ) &&
+			false === strpos( $location, 'shield_rescue=' ) ) {
 			$slug = SettingsPage::get_login_slug();
 
 			if ( get_option( 'permalink_structure' ) ) {

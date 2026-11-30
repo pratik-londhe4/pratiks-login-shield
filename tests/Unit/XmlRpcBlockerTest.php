@@ -2,12 +2,12 @@
 /**
  * Tests for XmlRpcBlocker.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Tests\Unit;
+namespace PratikLondhe\PratiksLoginGatekeeper\Tests\Unit;
 
-use PratikLondhe\PratiksLoginShield\Auth\XmlRpcBlocker;
+use PratikLondhe\PratiksLoginGatekeeper\Auth\XmlRpcBlocker;
 
 /**
  * Validates XML-RPC filtering behavior.

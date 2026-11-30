@@ -2,14 +2,14 @@
 /**
  * Tests for RateLimiter.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Tests\Unit;
+namespace PratikLondhe\PratiksLoginGatekeeper\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use PratikLondhe\PratiksLoginShield\Auth\RateLimiter;
-use PratikLondhe\PratiksLoginShield\Settings\SettingsPage;
+use PratikLondhe\PratiksLoginGatekeeper\Auth\RateLimiter;
+use PratikLondhe\PratiksLoginGatekeeper\Settings\SettingsPage;
 use WP_Error;
 
 /**
