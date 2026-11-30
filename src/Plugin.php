@@ -2,10 +2,10 @@
 /**
  * Plugin bootstrap.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield;
+namespace PratikLondhe\PratiksLoginGatekeeper;
 
 defined( 'ABSPATH' ) || exit;
 

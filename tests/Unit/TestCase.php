@@ -2,10 +2,10 @@
 /**
  * Base class for unit tests.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Tests\Unit;
+namespace PratikLondhe\PratiksLoginGatekeeper\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;

@@ -2,7 +2,7 @@
 parameters:
 	level: 6
 	paths:
-		- pratiks-login-shield.php
+		- pratiks-login-gatekeeper.php
 		- uninstall.php
 		- src
 	# Optional wp-config constants go here and in tests/phpstan-bootstrap.php.

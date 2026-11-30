@@ -1,6 +1,6 @@
 {
-  "name": "pratiklondhe/pratiks-login-shield",
-  "description": "TODO: one line on what it does.",
+  "name": "pratiklondhe/pratiks-login-gatekeeper",
+  "description": "Protect WordPress from brute force attacks with custom login URLs, rate limiting lockouts, and emergency anti-lockout recovery.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "authors": [
@@ -25,12 +25,12 @@
   },
   "autoload": {
     "psr-4": {
-      "PratikLondhe\\PratiksLoginShield\\": "src/"
+      "PratikLondhe\\PratiksLoginGatekeeper\\": "src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "PratikLondhe\\PratiksLoginShield\\Tests\\": "tests/"
+      "PratikLondhe\\PratiksLoginGatekeeper\\Tests\\": "tests/"
     }
   },
   "config": {

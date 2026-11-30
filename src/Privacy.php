@@ -2,14 +2,14 @@
 /**
  * Privacy policy declarations, data exporter and eraser.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield;
+namespace PratikLondhe\PratiksLoginGatekeeper;
 
 defined( 'ABSPATH' ) || exit;
 
-use PratikLondhe\PratiksLoginShield\Auth\RateLimiter;
+use PratikLondhe\PratiksLoginGatekeeper\Auth\RateLimiter;
 
 /**
  * Handles GDPR and privacy compliance for temporarily logged IP addresses.
@@ -35,11 +35,11 @@ class Privacy implements Service {
 
 		$content = sprintf(
 			'<p class="privacy-policy-tutorial">%s</p><p>%s</p>',
-			esc_html__( 'When Login Shield is active on your site, failed authentication attempts and IP lockouts are tracked temporarily to defend against automated brute-force attacks.', 'pratiks-login-shield' ),
-			esc_html__( 'Data collected includes client IP addresses, timestamps, and usernames attempted. This data is strictly stored locally within your WordPress database and is automatically purged once temporary lockouts expire.', 'pratiks-login-shield' )
+			esc_html__( 'When Login Gatekeeper is active on your site, failed authentication attempts and IP lockouts are tracked temporarily to defend against automated brute-force attacks.', 'pratiks-login-gatekeeper' ),
+			esc_html__( 'Data collected includes client IP addresses, timestamps, and usernames attempted. This data is strictly stored locally within your WordPress database and is automatically purged once temporary lockouts expire.', 'pratiks-login-gatekeeper' )
 		);
 
-		wp_add_privacy_policy_content( esc_html__( 'Login Shield', 'pratiks-login-shield' ), $content );
+		wp_add_privacy_policy_content( esc_html__( 'Login Gatekeeper', 'pratiks-login-gatekeeper' ), $content );
 	}
 
 	/**
@@ -49,8 +49,8 @@ class Privacy implements Service {
 	 * @return array<string, array{exporter_friendly_name: string, callback: callable}> Filtered exporters.
 	 */
 	public function register_exporter( array $exporters ): array {
-		$exporters['pratiks-login-shield'] = array(
-			'exporter_friendly_name' => esc_html__( 'Login Shield Security Data', 'pratiks-login-shield' ),
+		$exporters['pratiks-login-gatekeeper'] = array(
+			'exporter_friendly_name' => esc_html__( 'Login Gatekeeper Security Data', 'pratiks-login-gatekeeper' ),
 			'callback'               => array( $this, 'export_personal_data' ),
 		);
 		return $exporters;
@@ -75,24 +75,24 @@ class Privacy implements Service {
 		foreach ( $lockouts as $ip => $data ) {
 			if ( $data['last_user'] === $username ) {
 				$export_items[] = array(
-					'group_id'    => 'pratiks_login_shield_lockouts',
-					'group_label' => esc_html__( 'Login Shield Lockouts', 'pratiks-login-shield' ),
+					'group_id'    => 'pratiks_login_gatekeeper_lockouts',
+					'group_label' => esc_html__( 'Login Gatekeeper Lockouts', 'pratiks-login-gatekeeper' ),
 					'item_id'     => 'lockout-' . md5( (string) $ip ),
 					'data'        => array(
 						array(
-							'name'  => esc_html__( 'Locked IP Address', 'pratiks-login-shield' ),
+							'name'  => esc_html__( 'Locked IP Address', 'pratiks-login-gatekeeper' ),
 							'value' => (string) $ip,
 						),
 						array(
-							'name'  => esc_html__( 'Failed Attempts', 'pratiks-login-shield' ),
+							'name'  => esc_html__( 'Failed Attempts', 'pratiks-login-gatekeeper' ),
 							'value' => (string) $data['attempts'],
 						),
 						array(
-							'name'  => esc_html__( 'Targeted Username', 'pratiks-login-shield' ),
+							'name'  => esc_html__( 'Targeted Username', 'pratiks-login-gatekeeper' ),
 							'value' => (string) $data['last_user'],
 						),
 						array(
-							'name'  => esc_html__( 'Lockout Expiration', 'pratiks-login-shield' ),
+							'name'  => esc_html__( 'Lockout Expiration', 'pratiks-login-gatekeeper' ),
 							'value' => wp_date( 'Y-m-d H:i:s', (int) $data['locked_until'] ),
 						),
 					),
@@ -113,8 +113,8 @@ class Privacy implements Service {
 	 * @return array<string, array{eraser_friendly_name: string, callback: callable}> Filtered erasers.
 	 */
 	public function register_eraser( array $erasers ): array {
-		$erasers['pratiks-login-shield'] = array(
-			'eraser_friendly_name' => esc_html__( 'Login Shield Security Data', 'pratiks-login-shield' ),
+		$erasers['pratiks-login-gatekeeper'] = array(
+			'eraser_friendly_name' => esc_html__( 'Login Gatekeeper Security Data', 'pratiks-login-gatekeeper' ),
 			'callback'             => array( $this, 'erase_personal_data' ),
 		);
 		return $erasers;

@@ -1,16 +1,16 @@
 <?php
 /**
- * Admin settings page for Login Shield.
+ * Admin settings page for Login Gatekeeper.
  *
- * @package PratikLondhe\PratiksLoginShield
+ * @package PratikLondhe\PratiksLoginGatekeeper
  */
 
-namespace PratikLondhe\PratiksLoginShield\Settings;
+namespace PratikLondhe\PratiksLoginGatekeeper\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
-use PratikLondhe\PratiksLoginShield\Auth\RateLimiter;
-use PratikLondhe\PratiksLoginShield\Service;
+use PratikLondhe\PratiksLoginGatekeeper\Auth\RateLimiter;
+use PratikLondhe\PratiksLoginGatekeeper\Service;
 
 /**
  * Renders and handles settings for custom login URL, brute force protection, and rescue key.
@@ -20,12 +20,17 @@ class SettingsPage implements Service {
 	/**
 	 * Settings option name.
 	 */
-	public const OPTION_NAME = 'pratiks_login_shield_settings';
+	public const OPTION_NAME = 'pratiks_login_gatekeeper_settings';
+
+	/**
+	 * Legacy option name for backwards compatibility.
+	 */
+	public const LEGACY_OPTION_NAME = 'pratiks_login_shield_settings';
 
 	/**
 	 * Menu page slug.
 	 */
-	public const MENU_SLUG = 'pratiks-login-shield';
+	public const MENU_SLUG = 'pratiks-login-gatekeeper';
 
 	/**
 	 * Registers admin menu and hooks.
@@ -34,7 +39,7 @@ class SettingsPage implements Service {
 		add_action( 'admin_menu', array( $this, 'register_menu_page' ) );
 		add_action( 'admin_init', array( $this, 'handle_form_actions' ) );
 		add_action( 'admin_notices', array( $this, 'render_admin_notices' ) );
-		add_filter( 'plugin_action_links_' . plugin_basename( \PratikLondhe\PratiksLoginShield\PLUGIN_FILE ), array( $this, 'add_settings_link' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( \PratikLondhe\PratiksLoginGatekeeper\PLUGIN_FILE ), array( $this, 'add_settings_link' ) );
 	}
 
 	/**
@@ -45,7 +50,7 @@ class SettingsPage implements Service {
 	 */
 	public function add_settings_link( array $links ): array {
 		$url           = admin_url( 'options-general.php?page=' . self::MENU_SLUG );
-		$settings_link = sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html__( 'Settings', 'pratiks-login-shield' ) );
+		$settings_link = sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html__( 'Settings', 'pratiks-login-gatekeeper' ) );
 		array_unshift( $links, $settings_link );
 
 		return $links;
@@ -56,8 +61,8 @@ class SettingsPage implements Service {
 	 */
 	public function register_menu_page(): void {
 		add_options_page(
-			esc_html__( 'Login Shield', 'pratiks-login-shield' ),
-			esc_html__( 'Login Shield', 'pratiks-login-shield' ),
+			esc_html__( 'Login Gatekeeper', 'pratiks-login-gatekeeper' ),
+			esc_html__( 'Login Gatekeeper', 'pratiks-login-gatekeeper' ),
 			'manage_options',
 			self::MENU_SLUG,
 			array( $this, 'render_page' )
@@ -78,7 +83,11 @@ class SettingsPage implements Service {
 			'rescue_key'       => '',
 		);
 
-		$saved = get_option( self::OPTION_NAME, array() );
+		$saved = get_option( self::OPTION_NAME, null );
+
+		if ( null === $saved ) {
+			$saved = get_option( self::LEGACY_OPTION_NAME, array() );
+		}
 
 		if ( ! is_array( $saved ) ) {
 			$saved = array();
@@ -153,8 +162,8 @@ class SettingsPage implements Service {
 	 * @return string Rescue URL.
 	 */
 	public static function get_rescue_url(): string {
-		$base = home_url( '/wp-login.php' );
-		return add_query_arg( 'shield_rescue', self::get_rescue_key(), $base );
+		$base = site_url( 'wp-login.php', 'login' );
+		return add_query_arg( 'gatekeeper_rescue', self::get_rescue_key(), $base );
 	}
 
 	/**
@@ -201,18 +210,19 @@ class SettingsPage implements Service {
 	 * Handles POST submissions for settings and actions.
 	 */
 	public function handle_form_actions(): void {
-		if ( ! isset( $_POST['pratiks_login_shield_action'] ) ) {
+		if ( ! isset( $_POST['pratiks_login_gatekeeper_action'] ) && ! isset( $_POST['pratiks_login_shield_action'] ) ) {
 			return;
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to manage Login Shield.', 'pratiks-login-shield' ) );
+			wp_die( esc_html__( 'You do not have permission to manage Login Gatekeeper.', 'pratiks-login-gatekeeper' ) );
 		}
 
-		$action = sanitize_text_field( wp_unslash( $_POST['pratiks_login_shield_action'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonces checked per-action branch below.
+		$action = isset( $_POST['pratiks_login_gatekeeper_action'] ) ? sanitize_text_field( wp_unslash( $_POST['pratiks_login_gatekeeper_action'] ) ) : ( isset( $_POST['pratiks_login_shield_action'] ) ? sanitize_text_field( wp_unslash( $_POST['pratiks_login_shield_action'] ) ) : '' );
 
 		if ( 'save_settings' === $action ) {
-			check_admin_referer( 'pratiks_login_shield_save_settings_nonce' );
+			check_admin_referer( 'pratiks_login_gatekeeper_save_settings_nonce' );
 
 			$current_settings = self::get_settings();
 			$raw_slug         = isset( $_POST['login_slug'] ) ? sanitize_title( wp_unslash( $_POST['login_slug'] ) ) : '';
@@ -260,7 +270,7 @@ class SettingsPage implements Service {
 		}
 
 		if ( 'regenerate_rescue_key' === $action ) {
-			check_admin_referer( 'pratiks_login_shield_regenerate_key_nonce' );
+			check_admin_referer( 'pratiks_login_gatekeeper_regenerate_key_nonce' );
 
 			$current_settings               = self::get_settings();
 			$current_settings['rescue_key'] = bin2hex( random_bytes( 24 ) );
@@ -278,7 +288,7 @@ class SettingsPage implements Service {
 		}
 
 		if ( 'unlock_ip' === $action ) {
-			check_admin_referer( 'pratiks_login_shield_unlock_ip_nonce' );
+			check_admin_referer( 'pratiks_login_gatekeeper_unlock_ip_nonce' );
 
 			$ip_to_unlock = isset( $_POST['ip'] ) ? sanitize_text_field( wp_unslash( $_POST['ip'] ) ) : '';
 			if ( ! empty( $ip_to_unlock ) ) {
@@ -297,7 +307,7 @@ class SettingsPage implements Service {
 		}
 
 		if ( 'unlock_all' === $action ) {
-			check_admin_referer( 'pratiks_login_shield_unlock_all_nonce' );
+			check_admin_referer( 'pratiks_login_gatekeeper_unlock_all_nonce' );
 
 			RateLimiter::unlock_all();
 
@@ -326,15 +336,15 @@ class SettingsPage implements Service {
 		$status = isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '';
 
 		if ( 'saved' === $status ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved successfully.', 'pratiks-login-shield' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved successfully.', 'pratiks-login-gatekeeper' ) . '</p></div>';
 		} elseif ( 'reserved_slug' === $status ) {
-			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Error: The requested login slug is reserved by WordPress. Please choose a different slug.', 'pratiks-login-shield' ) . '</p></div>';
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Error: The requested login slug is reserved by WordPress. Please choose a different slug.', 'pratiks-login-gatekeeper' ) . '</p></div>';
 		} elseif ( 'key_regenerated' === $status ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'New emergency rescue key generated. Please save your new rescue link.', 'pratiks-login-shield' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'New emergency rescue key generated. Please save your new rescue link.', 'pratiks-login-gatekeeper' ) . '</p></div>';
 		} elseif ( 'unlocked' === $status ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'IP address unlocked successfully.', 'pratiks-login-shield' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'IP address unlocked successfully.', 'pratiks-login-gatekeeper' ) . '</p></div>';
 		} elseif ( 'all_unlocked' === $status ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'All IP lockouts have been cleared.', 'pratiks-login-shield' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'All IP lockouts have been cleared.', 'pratiks-login-gatekeeper' ) . '</p></div>';
 		}
 	}
 
@@ -349,36 +359,36 @@ class SettingsPage implements Service {
 		$base_url        = trailingslashit( home_url() );
 		$is_shielded     = '' !== $custom_slug;
 		?>
-		<div class="wrap pratiks-login-shield-wrap">
-			<h1><?php esc_html_e( 'Login Shield', 'pratiks-login-shield' ); ?></h1>
+		<div class="wrap pratiks-login-gatekeeper-wrap">
+			<h1><?php esc_html_e( 'Login Gatekeeper', 'pratiks-login-gatekeeper' ); ?></h1>
 			<p class="description">
-				<?php esc_html_e( 'Hides your WordPress login URL from automated scanners and rate-limits brute force attempts.', 'pratiks-login-shield' ); ?>
+				<?php esc_html_e( 'Hides your WordPress login URL from automated scanners and rate-limits brute force attempts.', 'pratiks-login-gatekeeper' ); ?>
 			</p>
 
 			<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-top: 20px;">
 				<div>
 					<form method="post" action="">
-						<?php wp_nonce_field( 'pratiks_login_shield_save_settings_nonce' ); ?>
-						<input type="hidden" name="pratiks_login_shield_action" value="save_settings">
+						<?php wp_nonce_field( 'pratiks_login_gatekeeper_save_settings_nonce' ); ?>
+						<input type="hidden" name="pratiks_login_gatekeeper_action" value="save_settings">
 
 						<div class="card" style="margin-top: 0; max-width: 100%;">
-							<h2><?php esc_html_e( 'Custom Login URL', 'pratiks-login-shield' ); ?></h2>
+							<h2><?php esc_html_e( 'Custom Login URL', 'pratiks-login-gatekeeper' ); ?></h2>
 							<p>
-								<?php esc_html_e( 'Change the default /wp-login.php to a secret address. Direct visits to /wp-login.php will be returned as 404 Not Found.', 'pratiks-login-shield' ); ?>
+								<?php esc_html_e( 'Change the default /wp-login.php to a secret address. Direct visits to /wp-login.php will be returned as 404 Not Found.', 'pratiks-login-gatekeeper' ); ?>
 							</p>
 
 							<table class="form-table" role="presentation">
 								<tr>
-									<th scope="row"><label for="login_slug"><?php esc_html_e( 'Custom Login Slug', 'pratiks-login-shield' ); ?></label></th>
+									<th scope="row"><label for="login_slug"><?php esc_html_e( 'Custom Login Slug', 'pratiks-login-gatekeeper' ); ?></label></th>
 									<td>
 										<code><?php echo esc_html( $base_url ); ?></code>
 										<input name="login_slug" type="text" id="login_slug" value="<?php echo esc_attr( $custom_slug ); ?>" class="regular-text" placeholder="e.g. secret-portal">
 										<p class="description">
-											<?php esc_html_e( 'Leave blank to use standard WordPress login URL (/wp-login.php). Only letters, numbers, and hyphens.', 'pratiks-login-shield' ); ?>
+											<?php esc_html_e( 'Leave blank to use standard WordPress login URL (/wp-login.php). Only letters, numbers, and hyphens.', 'pratiks-login-gatekeeper' ); ?>
 										</p>
 										<?php if ( $is_shielded ) : ?>
 											<p style="margin-top: 8px;">
-												<strong><?php esc_html_e( 'Your active login URL:', 'pratiks-login-shield' ); ?></strong>
+												<strong><?php esc_html_e( 'Your active login URL:', 'pratiks-login-gatekeeper' ); ?></strong>
 												<a href="<?php echo esc_url( self::get_custom_login_url() ); ?>" target="_blank" rel="noopener noreferrer">
 													<?php echo esc_html( self::get_custom_login_url() ); ?>
 												</a>
@@ -390,75 +400,75 @@ class SettingsPage implements Service {
 						</div>
 
 						<div class="card" style="max-width: 100%; margin-top: 20px;">
-							<h2><?php esc_html_e( 'Brute Force Rate Limiting', 'pratiks-login-shield' ); ?></h2>
+							<h2><?php esc_html_e( 'Brute Force Rate Limiting', 'pratiks-login-gatekeeper' ); ?></h2>
 							<p>
-								<?php esc_html_e( 'Automatically blocks repetitive failed login attempts from malicious IPs.', 'pratiks-login-shield' ); ?>
+								<?php esc_html_e( 'Automatically blocks repetitive failed login attempts from malicious IPs.', 'pratiks-login-gatekeeper' ); ?>
 							</p>
 
 							<table class="form-table" role="presentation">
 								<tr>
-									<th scope="row"><label for="max_attempts"><?php esc_html_e( 'Max Login Attempts', 'pratiks-login-shield' ); ?></label></th>
+									<th scope="row"><label for="max_attempts"><?php esc_html_e( 'Max Login Attempts', 'pratiks-login-gatekeeper' ); ?></label></th>
 									<td>
 										<input name="max_attempts" type="number" id="max_attempts" value="<?php echo esc_attr( (string) $settings['max_attempts'] ); ?>" min="1" max="100" class="small-text">
-										<?php esc_html_e( 'failed attempts before temporary lockout.', 'pratiks-login-shield' ); ?>
-										<p class="description"><?php esc_html_e( 'Default: 4 attempts.', 'pratiks-login-shield' ); ?></p>
+										<?php esc_html_e( 'failed attempts before temporary lockout.', 'pratiks-login-gatekeeper' ); ?>
+										<p class="description"><?php esc_html_e( 'Default: 4 attempts.', 'pratiks-login-gatekeeper' ); ?></p>
 									</td>
 								</tr>
 								<tr>
-									<th scope="row"><label for="lockout_duration"><?php esc_html_e( 'Lockout Duration', 'pratiks-login-shield' ); ?></label></th>
+									<th scope="row"><label for="lockout_duration"><?php esc_html_e( 'Lockout Duration', 'pratiks-login-gatekeeper' ); ?></label></th>
 									<td>
 										<input name="lockout_duration" type="number" id="lockout_duration" value="<?php echo esc_attr( (string) $settings['lockout_duration'] ); ?>" min="1" max="1440" class="small-text">
-										<?php esc_html_e( 'minutes.', 'pratiks-login-shield' ); ?>
-										<p class="description"><?php esc_html_e( 'Default: 20 minutes.', 'pratiks-login-shield' ); ?></p>
+										<?php esc_html_e( 'minutes.', 'pratiks-login-gatekeeper' ); ?>
+										<p class="description"><?php esc_html_e( 'Default: 20 minutes.', 'pratiks-login-gatekeeper' ); ?></p>
 									</td>
 								</tr>
 								<tr>
-									<th scope="row"><?php esc_html_e( 'XML-RPC Protection', 'pratiks-login-shield' ); ?></th>
+									<th scope="row"><?php esc_html_e( 'XML-RPC Protection', 'pratiks-login-gatekeeper' ); ?></th>
 									<td>
 										<label for="disable_xmlrpc">
 											<input name="disable_xmlrpc" type="checkbox" id="disable_xmlrpc" value="1" <?php checked( $settings['disable_xmlrpc'] ); ?>>
-											<?php esc_html_e( 'Disable XML-RPC authentication and pingbacks', 'pratiks-login-shield' ); ?>
+											<?php esc_html_e( 'Disable XML-RPC authentication and pingbacks', 'pratiks-login-gatekeeper' ); ?>
 										</label>
 										<p class="description">
-											<?php esc_html_e( 'Blocks brute force amplification attacks targeting xmlrpc.php. Recommended unless you use the WordPress mobile app or Jetpack.', 'pratiks-login-shield' ); ?>
+											<?php esc_html_e( 'Blocks brute force amplification attacks targeting xmlrpc.php. Recommended unless you use the WordPress mobile app or Jetpack.', 'pratiks-login-gatekeeper' ); ?>
 										</p>
 									</td>
 								</tr>
 							</table>
 						</div>
 
-						<?php submit_button( esc_html__( 'Save Changes', 'pratiks-login-shield' ), 'primary', 'submit_settings' ); ?>
+						<?php submit_button( esc_html__( 'Save Changes', 'pratiks-login-gatekeeper' ), 'primary', 'submit_settings' ); ?>
 					</form>
 
 					<div class="card" style="max-width: 100%; margin-top: 20px;">
 						<div style="display: flex; justify-content: space-between; align-items: center;">
-							<h2 style="margin: 0;"><?php esc_html_e( 'Active IP Lockouts', 'pratiks-login-shield' ); ?></h2>
+							<h2 style="margin: 0;"><?php esc_html_e( 'Active IP Lockouts', 'pratiks-login-gatekeeper' ); ?></h2>
 							<?php if ( ! empty( $active_lockouts ) ) : ?>
 								<form method="post" action="" style="display: inline-block;">
-									<?php wp_nonce_field( 'pratiks_login_shield_unlock_all_nonce' ); ?>
-									<input type="hidden" name="pratiks_login_shield_action" value="unlock_all">
-									<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( 'Are you sure you want to unlock all IPs?', 'pratiks-login-shield' ) ); ?>');">
-										<?php esc_html_e( 'Unlock All IPs', 'pratiks-login-shield' ); ?>
+									<?php wp_nonce_field( 'pratiks_login_gatekeeper_unlock_all_nonce' ); ?>
+									<input type="hidden" name="pratiks_login_gatekeeper_action" value="unlock_all">
+									<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( 'Are you sure you want to unlock all IPs?', 'pratiks-login-gatekeeper' ) ); ?>');">
+										<?php esc_html_e( 'Unlock All IPs', 'pratiks-login-gatekeeper' ); ?>
 									</button>
 								</form>
 							<?php endif; ?>
 						</div>
 
-						<p><?php esc_html_e( 'IP addresses currently locked out due to excessive failed login attempts.', 'pratiks-login-shield' ); ?></p>
+						<p><?php esc_html_e( 'IP addresses currently locked out due to excessive failed login attempts.', 'pratiks-login-gatekeeper' ); ?></p>
 
 						<?php if ( empty( $active_lockouts ) ) : ?>
 							<p style="color: #007017; font-weight: 600;">
-								&#10003; <?php esc_html_e( 'No IP addresses are currently locked out.', 'pratiks-login-shield' ); ?>
+								&#10003; <?php esc_html_e( 'No IP addresses are currently locked out.', 'pratiks-login-gatekeeper' ); ?>
 							</p>
 						<?php else : ?>
 							<table class="widefat striped" style="margin-top: 10px;">
 								<thead>
 									<tr>
-										<th><?php esc_html_e( 'IP Address', 'pratiks-login-shield' ); ?></th>
-										<th><?php esc_html_e( 'Failed Attempts', 'pratiks-login-shield' ); ?></th>
-										<th><?php esc_html_e( 'Targeted Username', 'pratiks-login-shield' ); ?></th>
-										<th><?php esc_html_e( 'Locked Until', 'pratiks-login-shield' ); ?></th>
-										<th><?php esc_html_e( 'Action', 'pratiks-login-shield' ); ?></th>
+										<th><?php esc_html_e( 'IP Address', 'pratiks-login-gatekeeper' ); ?></th>
+										<th><?php esc_html_e( 'Failed Attempts', 'pratiks-login-gatekeeper' ); ?></th>
+										<th><?php esc_html_e( 'Targeted Username', 'pratiks-login-gatekeeper' ); ?></th>
+										<th><?php esc_html_e( 'Locked Until', 'pratiks-login-gatekeeper' ); ?></th>
+										<th><?php esc_html_e( 'Action', 'pratiks-login-gatekeeper' ); ?></th>
 									</tr>
 								</thead>
 								<tbody>
@@ -475,7 +485,7 @@ class SettingsPage implements Service {
 												<?php
 												printf(
 													/* translators: 1: formatted datetime, 2: minutes remaining */
-													esc_html__( '%1$s (in ~%2$d min)', 'pratiks-login-shield' ),
+													esc_html__( '%1$s (in ~%2$d min)', 'pratiks-login-gatekeeper' ),
 													esc_html( wp_date( 'Y-m-d H:i:s', (int) $data['locked_until'] ) ),
 													(int) $remaining_min
 												);
@@ -483,11 +493,11 @@ class SettingsPage implements Service {
 											</td>
 											<td>
 												<form method="post" action="" style="display:inline-block;">
-													<?php wp_nonce_field( 'pratiks_login_shield_unlock_ip_nonce' ); ?>
-													<input type="hidden" name="pratiks_login_shield_action" value="unlock_ip">
+													<?php wp_nonce_field( 'pratiks_login_gatekeeper_unlock_ip_nonce' ); ?>
+													<input type="hidden" name="pratiks_login_gatekeeper_action" value="unlock_ip">
 													<input type="hidden" name="ip" value="<?php echo esc_attr( (string) $locked_ip ); ?>">
 													<button type="submit" class="button button-small">
-														<?php esc_html_e( 'Unlock', 'pratiks-login-shield' ); ?>
+														<?php esc_html_e( 'Unlock', 'pratiks-login-gatekeeper' ); ?>
 													</button>
 												</form>
 											</td>
@@ -501,9 +511,9 @@ class SettingsPage implements Service {
 
 				<div>
 					<div class="card" style="margin-top: 0; border-left: 4px solid #2271b1;">
-						<h3 style="margin-top: 0;"><?php esc_html_e( 'Anti-Lockout Emergency Key', 'pratiks-login-shield' ); ?></h3>
+						<h3 style="margin-top: 0;"><?php esc_html_e( 'Anti-Lockout Emergency Key', 'pratiks-login-gatekeeper' ); ?></h3>
 						<p>
-							<?php esc_html_e( 'If you forget your custom login slug, use this emergency URL to bypass the shield and access the standard login screen.', 'pratiks-login-shield' ); ?>
+							<?php esc_html_e( 'If you forget your custom login slug, use this emergency URL to bypass the gatekeeper and access the standard login screen.', 'pratiks-login-gatekeeper' ); ?>
 						</p>
 
 						<div style="background: #f0f0f1; padding: 10px; border-radius: 4px; word-break: break-all; margin: 12px 0;">
@@ -511,32 +521,32 @@ class SettingsPage implements Service {
 						</div>
 
 						<p>
-							<button type="button" class="button button-secondary" id="pratiks-copy-rescue-btn" onclick="navigator.clipboard.writeText(document.getElementById('pratiks-rescue-url').innerText).then(() => alert('<?php echo esc_js( __( 'Rescue URL copied to clipboard!', 'pratiks-login-shield' ) ); ?>'));">
-								<?php esc_html_e( 'Copy Rescue URL', 'pratiks-login-shield' ); ?>
+							<button type="button" class="button button-secondary" id="pratiks-copy-rescue-btn" onclick="navigator.clipboard.writeText(document.getElementById('pratiks-rescue-url').innerText).then(() => alert('<?php echo esc_js( __( 'Rescue URL copied to clipboard!', 'pratiks-login-gatekeeper' ) ); ?>'));">
+								<?php esc_html_e( 'Copy Rescue URL', 'pratiks-login-gatekeeper' ); ?>
 							</button>
 						</p>
 
 						<hr style="margin: 16px 0;">
 
 						<form method="post" action="">
-							<?php wp_nonce_field( 'pratiks_login_shield_regenerate_key_nonce' ); ?>
-							<input type="hidden" name="pratiks_login_shield_action" value="regenerate_rescue_key">
+							<?php wp_nonce_field( 'pratiks_login_gatekeeper_regenerate_key_nonce' ); ?>
+							<input type="hidden" name="pratiks_login_gatekeeper_action" value="regenerate_rescue_key">
 							<p>
-								<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( 'Generating a new rescue key will invalidate your previous emergency URL. Continue?', 'pratiks-login-shield' ) ); ?>');">
-									<?php esc_html_e( 'Regenerate Rescue Key', 'pratiks-login-shield' ); ?>
+								<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( 'Generating a new rescue key will invalidate your previous emergency URL. Continue?', 'pratiks-login-gatekeeper' ) ); ?>');">
+									<?php esc_html_e( 'Regenerate Rescue Key', 'pratiks-login-gatekeeper' ); ?>
 								</button>
 							</p>
 						</form>
 					</div>
 
 					<div class="card" style="margin-top: 20px;">
-						<h3 style="margin-top: 0;"><?php esc_html_e( 'Emergency WP-CLI Recovery', 'pratiks-login-shield' ); ?></h3>
+						<h3 style="margin-top: 0;"><?php esc_html_e( 'Emergency WP-CLI Recovery', 'pratiks-login-gatekeeper' ); ?></h3>
 						<p>
-							<?php esc_html_e( 'Have server or terminal access? You can immediately clear all lockouts and reset the login URL with one command:', 'pratiks-login-shield' ); ?>
+							<?php esc_html_e( 'Have server or terminal access? You can immediately clear all lockouts and reset the login URL with one command:', 'pratiks-login-gatekeeper' ); ?>
 						</p>
-						<pre style="background: #23282d; color: #fff; padding: 10px; border-radius: 4px; overflow-x: auto;"><code>wp pratiks-login-shield reset</code></pre>
+						<pre style="background: #23282d; color: #fff; padding: 10px; border-radius: 4px; overflow-x: auto;"><code>wp pratiks-login-gatekeeper reset</code></pre>
 						<p class="description">
-							<?php esc_html_e( 'Or add define( \'PRATIKS_LOGIN_SHIELD_DISABLE\', true ); to wp-config.php.', 'pratiks-login-shield' ); ?>
+							<?php esc_html_e( 'Or add define( \'PRATIKS_LOGIN_GATEKEEPER_DISABLE\', true ); to wp-config.php.', 'pratiks-login-gatekeeper' ); ?>
 						</p>
 					</div>
 				</div>

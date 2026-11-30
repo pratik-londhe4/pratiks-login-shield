@@ -15,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-slug="pratiks-login-shield"
+slug="pratiks-login-gatekeeper"
 main_file="$slug.php"
 
 header_version() {
