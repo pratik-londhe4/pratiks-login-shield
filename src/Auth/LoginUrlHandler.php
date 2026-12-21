@@ -129,14 +129,16 @@ class LoginUrlHandler implements Service {
 
 		$slug                 = SettingsPage::get_login_slug();
 		$raw_uri              = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		$parsed_path          = (string) wp_parse_url( $raw_uri, PHP_URL_PATH );
-		$clean_path           = untrailingslashit( $parsed_path );
+		$normalized_uri       = 0 === strpos( $raw_uri, '/' ) ? '/' . ltrim( $raw_uri, '/' ) : $raw_uri;
+		$parsed_path          = (string) wp_parse_url( $normalized_uri, PHP_URL_PATH );
+		$decoded_path         = rawurldecode( $parsed_path );
+		$clean_path           = untrailingslashit( $decoded_path );
 		$relative_custom_path = untrailingslashit( (string) wp_parse_url( home_url( '/' . $slug ), PHP_URL_PATH ) );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$has_plain_slug_param = '' !== $slug && ! get_option( 'permalink_structure' ) && isset( $_GET[ $slug ] );
 
-		$is_direct_wp_login = false !== strpos( $raw_uri, 'wp-login.php' ) && ! is_admin();
+		$is_direct_wp_login = ( false !== stripos( $decoded_path, 'wp-login.php' ) || 'wp-login.php' === $pagenow ) && ! is_admin();
 		$is_custom_slug     = ( '' !== $slug && $clean_path === $relative_custom_path ) || $has_plain_slug_param;
 
 		if ( $is_direct_wp_login ) {
@@ -161,6 +163,14 @@ class LoginUrlHandler implements Service {
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			return;
+		}
+
+		// Prevent WordPress from redirecting /login, /login.php, /admin, or /dashboard to the custom login URL.
+		remove_action( 'template_redirect', 'wp_redirect_admin_locations', 1000 );
+
+		// Return 404 for logged-out wp-admin requests (except admin-ajax.php and admin-post.php) so auth_redirect() cannot leak the custom slug.
+		if ( is_admin() && ! is_user_logged_in() && ! $this->is_allowed_logged_out_admin_endpoint() ) {
+			$this->render_404_and_exit();
 		}
 
 		if ( self::is_rescue_request() || self::is_postpass_request() ) {
@@ -192,6 +202,34 @@ class LoginUrlHandler implements Service {
 			@require_once ABSPATH . 'wp-login.php';
 			exit;
 		}
+	}
+
+	/**
+	 * Reports whether direct wp-login.php access was detected on this request.
+	 *
+	 * @return bool True if intercepted.
+	 */
+	public function is_intercepted_direct_login(): bool {
+		return $this->is_intercepted_direct_login;
+	}
+
+	/**
+	 * Checks whether the current admin request is allowed for logged-out visitors.
+	 *
+	 * @return bool True for admin-ajax.php and admin-post.php.
+	 */
+	private function is_allowed_logged_out_admin_endpoint(): bool {
+		if ( wp_doing_ajax() ) {
+			return true;
+		}
+
+		global $pagenow;
+		if ( in_array( $pagenow, array( 'admin-ajax.php', 'admin-post.php' ), true ) ) {
+			return true;
+		}
+
+		$script_name = isset( $_SERVER['SCRIPT_NAME'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) : '';
+		return in_array( basename( $script_name ), array( 'admin-ajax.php', 'admin-post.php' ), true );
 	}
 
 	/**
