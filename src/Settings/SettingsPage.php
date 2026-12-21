@@ -162,8 +162,7 @@ class SettingsPage implements Service {
 	 * @return string Rescue URL.
 	 */
 	public static function get_rescue_url(): string {
-		$base = site_url( 'wp-login.php', 'login' );
-		return add_query_arg( 'gatekeeper_rescue', self::get_rescue_key(), $base );
+		return site_url( 'wp-login.php?gatekeeper_rescue=' . rawurlencode( self::get_rescue_key() ), 'login' );
 	}
 
 	/**

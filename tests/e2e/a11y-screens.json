@@ -1,9 +1,9 @@
 {
   "screens": [
     {
-      "name": "Login Shield Settings Screen",
-      "url": "/wp-admin/options-general.php?page=pratiks-login-shield",
-      "scope": ".pratiks-login-shield-wrap"
+      "name": "Login Gatekeeper Settings Screen",
+      "url": "/wp-admin/options-general.php?page=pratiks-login-gatekeeper",
+      "scope": ".pratiks-login-gatekeeper-wrap"
     }
   ],
   "skip": {}
